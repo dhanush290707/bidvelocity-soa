@@ -45,7 +45,7 @@ public class AuctionDataSeeder implements CommandLineRunner {
                     new BigDecimal("320000.00"),
                     now.minusHours(1),
                     now.plusHours(24),
-                    1L
+                    2L
             );
             lot1.setCurrentHighestBid(new BigDecimal("275000.00"));
             lot1.setStatus(AuctionStatus.ACTIVE);
@@ -61,7 +61,7 @@ public class AuctionDataSeeder implements CommandLineRunner {
                     new BigDecimal("160000.00"),
                     now.minusHours(2),
                     now.plusHours(18),
-                    1L
+                    2L
             );
             lot2.setCurrentHighestBid(new BigDecimal("135000.00"));
             lot2.setStatus(AuctionStatus.ACTIVE);
@@ -77,7 +77,7 @@ public class AuctionDataSeeder implements CommandLineRunner {
                     new BigDecimal("550000.00"),
                     now.minusHours(3),
                     now.plusHours(30),
-                    1L
+                    2L
             );
             lot3.setCurrentHighestBid(new BigDecimal("480000.00"));
             lot3.setStatus(AuctionStatus.ACTIVE);
@@ -93,7 +93,7 @@ public class AuctionDataSeeder implements CommandLineRunner {
                     new BigDecimal("900000.00"),
                     now.minusMinutes(30),
                     now.plusHours(48),
-                    1L
+                    2L
             );
             lot4.setCurrentHighestBid(new BigDecimal("750000.00"));
             lot4.setStatus(AuctionStatus.ACTIVE);
