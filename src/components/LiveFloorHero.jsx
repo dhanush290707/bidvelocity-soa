@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, ShieldCheck, ArrowUpRight, Zap } from 'lucide-react';
+import { getLotImage } from '../utils/lotImage';
 
 export const LiveFloorHero = ({
   auction,
@@ -67,13 +68,13 @@ export const LiveFloorHero = ({
           <div className="lg:col-span-7 flex flex-col justify-between">
             <div className="relative aspect-[4/3] max-h-[520px] w-full rounded-none overflow-hidden bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700/80">
               <img
-                src={auction.imageUrl || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1200&auto=format&fit=crop'}
+                src={getLotImage(auction)}
                 alt={auction.itemName}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
               />
-              <div className="absolute top-4 left-4 bg-zinc-900/90 text-white text-[10px] uppercase font-mono px-2.5 py-1 tracking-wider backdrop-blur">
-                Reserve Price Met
+              <div className={`absolute top-4 left-4 text-white text-[10px] uppercase font-mono px-2.5 py-1 tracking-wider backdrop-blur ${auction.currentHighestBid >= auction.reservePrice ? 'bg-emerald-700/90' : 'bg-amber-700/90'}`}>
+                {auction.currentHighestBid >= auction.reservePrice ? 'Reserve Price Met' : 'Reserve Not Met'}
               </div>
             </div>
 
@@ -117,6 +118,13 @@ export const LiveFloorHero = ({
                   <Zap className="w-4 h-4 text-zinc-800 dark:text-zinc-200 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-zinc-900 dark:text-zinc-100">Deterministic Clearance:</strong> Instant UPI settlement upon closing.
+                  </span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Clock className="w-4 h-4 text-zinc-800 dark:text-zinc-200 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-zinc-900 dark:text-zinc-100">FairClose Protection:</strong>{' '}
+                    Last-minute bids extend the floor by 2 minutes ({auction.fairCloseExtensions || 0}/3 used).
                   </span>
                 </div>
               </div>

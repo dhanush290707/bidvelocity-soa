@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
+import { getLotImage } from '../utils/lotImage';
 
 export const CatalogGrid = ({
   auctions,
@@ -94,7 +95,7 @@ export const CatalogGrid = ({
                 {/* Product Image Frame */}
                 <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800/80 mb-5">
                   <img
-                    src={lot.imageUrl || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1200&auto=format&fit=crop'}
+                    src={getLotImage(lot)}
                     alt={lot.itemName}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
@@ -112,7 +113,11 @@ export const CatalogGrid = ({
                   <span aria-hidden="true">·</span>
                   <span>Lot #{String(lot.auctionId).padStart(2, '0')}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-emerald-600 dark:text-emerald-400">Reserve Met</span>
+                  <span className={lot.currentHighestBid >= lot.reservePrice
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'}>
+                    {lot.currentHighestBid >= lot.reservePrice ? 'Reserve Met' : 'Reserve Not Met'}
+                  </span>
                 </div>
 
                 <h4 className="text-base font-bold text-zinc-900 dark:text-zinc-50 tracking-tight group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors line-clamp-1">

@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Improve readability of secondary copy on the dark auction interface. */
+.dark .text-zinc-400 { color: rgb(212 212 216); }
+.dark .text-zinc-500 { color: rgb(161 161 170); }
+.dark .text-zinc-600 { color: rgb(212 212 216); }

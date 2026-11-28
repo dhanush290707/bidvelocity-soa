@@ -24,6 +24,7 @@ public class AuctionResponse {
     private Long winnerId;
     private AuctionStatus status;
     private boolean secondChanceOffered;
+    private int fairCloseExtensions;
     private Long version;
 
     public AuctionResponse() {
@@ -47,6 +48,7 @@ public class AuctionResponse {
         response.setWinnerId(auction.getWinnerId());
         response.setStatus(auction.getStatus());
         response.setSecondChanceOffered(auction.isSecondChanceOffered());
+        response.setFairCloseExtensions(auction.getFairCloseExtensions());
         response.setVersion(auction.getVersion());
         return response;
     }
@@ -177,6 +179,14 @@ public class AuctionResponse {
 
     public void setSecondChanceOffered(boolean secondChanceOffered) {
         this.secondChanceOffered = secondChanceOffered;
+    }
+
+    public int getFairCloseExtensions() {
+        return fairCloseExtensions;
+    }
+
+    public void setFairCloseExtensions(int fairCloseExtensions) {
+        this.fairCloseExtensions = fairCloseExtensions;
     }
 
     public Long getVersion() {

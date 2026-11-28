@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     winner_id BIGINT,
     status VARCHAR(50) NOT NULL DEFAULT 'DRAFT',
     second_chance_offered BOOLEAN DEFAULT FALSE,
+    fair_close_extensions INT NOT NULL DEFAULT 0,
     version BIGINT NOT NULL DEFAULT 0
 );
 

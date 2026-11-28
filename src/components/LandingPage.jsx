@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight, ArrowRight } from 'lucide-react';
+import { getLotImage } from '../utils/lotImage';
 
 export const LandingPage = ({
   auctions,
@@ -78,7 +79,7 @@ export const LandingPage = ({
               >
                 <div className="aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 mb-5 relative">
                   <img
-                    src={featuredLot.imageUrl || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1200&auto=format&fit=crop'}
+                    src={getLotImage(featuredLot)}
                     alt={featuredLot.itemName}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
@@ -211,7 +212,7 @@ export const LandingPage = ({
               <div>
                 <div className="aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 mb-4">
                   <img
-                    src={lot.imageUrl || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1200&auto=format&fit=crop'}
+                    src={getLotImage(lot)}
                     alt={lot.itemName}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

@@ -30,10 +30,8 @@ public class AuctionController {
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
             @RequestHeader(value = "X-User-Role", required = false) String userRoleHeader) {
 
-        Long sellerId = 1L; // default fallback
-        if (userIdHeader != null && !userIdHeader.isBlank()) {
-            sellerId = Long.parseLong(userIdHeader);
-        }
+        requireSeller(userRoleHeader);
+        Long sellerId = authenticatedUserId(userIdHeader);
 
         Auction auction = auctionService.createAuction(request, sellerId);
         return ResponseEntity.status(HttpStatus.CREATED).body(AuctionResponse.fromEntity(auction));
@@ -79,14 +77,37 @@ public class AuctionController {
     @PutMapping("/{id}/close")
     public ResponseEntity<AuctionResponse> closeAuction(
             @PathVariable Long id,
-            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
-        Auction closed = auctionService.closeAuction(id);
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestHeader(value = "X-User-Role", required = false) String userRoleHeader) {
+        requireSeller(userRoleHeader);
+        Auction closed = auctionService.closeAuction(id, authenticatedUserId(userIdHeader));
         return ResponseEntity.ok(AuctionResponse.fromEntity(closed));
     }
 
     @PostMapping("/{id}/second-chance")
-    public ResponseEntity<AuctionResponse> offerSecondChance(@PathVariable Long id) {
-        Auction updated = auctionService.offerSecondChance(id);
+    public ResponseEntity<AuctionResponse> offerSecondChance(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestHeader(value = "X-User-Role", required = false) String userRoleHeader) {
+        requireSeller(userRoleHeader);
+        Auction updated = auctionService.offerSecondChance(id, authenticatedUserId(userIdHeader));
         return ResponseEntity.ok(AuctionResponse.fromEntity(updated));
+    }
+
+    private Long authenticatedUserId(String userIdHeader) {
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required");
+        }
+        try {
+            return Long.parseLong(userIdHeader);
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid authenticated user identity");
+        }
+    }
+
+    private void requireSeller(String userRoleHeader) {
+        if (!"ROLE_SELLER".equals(userRoleHeader)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seller access is required");
+        }
     }
 }

@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,6 +32,7 @@ public class AuctionService {
 
     private final AuctionRepository auctionRepository;
     private final ProcessedBidRequestRepository processedBidRequestRepository;
+    private final BidApplicationService bidApplicationService;
     private final RestTemplate restTemplate;
 
     @Value("${bidvelocity.security.internal-secret:bidvelocity-internal-secure-secret-2026}")
@@ -40,9 +40,11 @@ public class AuctionService {
 
     public AuctionService(AuctionRepository auctionRepository,
                           ProcessedBidRequestRepository processedBidRequestRepository,
+                          BidApplicationService bidApplicationService,
                           RestTemplate restTemplate) {
         this.auctionRepository = auctionRepository;
         this.processedBidRequestRepository = processedBidRequestRepository;
+        this.bidApplicationService = bidApplicationService;
         this.restTemplate = restTemplate;
     }
 
@@ -92,7 +94,7 @@ public class AuctionService {
         // 2. Bounded retry loop for optimistic locking
         for (int attempt = 1; attempt <= MAX_OPTIMISTIC_LOCK_RETRIES; attempt++) {
             try {
-                return executeAtomicBidUpdate(auctionId, request);
+                return bidApplicationService.apply(auctionId, request);
             } catch (ObjectOptimisticLockingFailureException e) {
                 log.warn("Optimistic locking collision on auction {} (attempt {}/{})", auctionId, attempt, MAX_OPTIMISTIC_LOCK_RETRIES);
                 if (attempt == MAX_OPTIMISTIC_LOCK_RETRIES) {
@@ -111,50 +113,31 @@ public class AuctionService {
         throw new ResponseStatusException(HttpStatus.CONFLICT, "Unable to apply bid due to concurrent bids");
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public ApplyBidInternalResponse executeAtomicBidUpdate(Long auctionId, ApplyBidInternalRequest request) {
-        Auction auction = auctionRepository.findById(auctionId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Auction not found"));
-
-        if (auction.getStatus() != AuctionStatus.ACTIVE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Auction is not active. Status: " + auction.getStatus());
-        }
-
-        if (LocalDateTime.now().isAfter(auction.getEndTime())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Auction has already ended");
-        }
-
-        if (auction.getSellerId().equals(request.getBidderId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sellers cannot bid on their own auctions");
-        }
-
-        if (request.getBidAmount().compareTo(auction.getCurrentHighestBid()) <= 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Bid amount must be strictly greater than current highest bid: " + auction.getCurrentHighestBid());
-        }
-
-        // Apply update
-        auction.setCurrentHighestBid(request.getBidAmount());
-        auction.setWinnerId(request.getBidderId());
-        auctionRepository.save(auction);
-
-        // Record processed bid request in the same transaction
-        ProcessedBidRequest processed = new ProcessedBidRequest(
-                request.getBidRequestId(),
-                auctionId,
-                request.getBidAmount()
-        );
-        processedBidRequestRepository.save(processed);
-
-        return ApplyBidInternalResponse.success(auctionId, request.getBidAmount(), request.getBidderId(), false);
-    }
-
     /**
      * Closes an auction atomically and notifies Payment Service if reserve price was met.
      */
     @Transactional
-    public Auction closeAuction(Long auctionId) {
+    public Auction closeAuction(Long auctionId, Long sellerId) {
         Auction auction = getAuctionById(auctionId);
+
+        verifySellerOwnership(auction, sellerId);
+        return closeAuction(auction);
+    }
+
+    /**
+     * Closes an expired auction from the trusted scheduler. Interactive requests
+     * must use the seller-authorized overload above.
+     */
+    @Transactional
+    public Auction closeExpiredAuction(Long auctionId) {
+        Auction auction = getAuctionById(auctionId);
+        if (LocalDateTime.now().isBefore(auction.getEndTime())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Auction has not reached its end time");
+        }
+        return closeAuction(auction);
+    }
+
+    private Auction closeAuction(Auction auction) {
 
         if (auction.getStatus() != AuctionStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only ACTIVE auctions can be closed. Current: " + auction.getStatus());
@@ -192,8 +175,10 @@ public class AuctionService {
      * Second-chance offer: if winner payment failed/expired, offer to runner-up bidder.
      */
     @Transactional
-    public Auction offerSecondChance(Long auctionId) {
+    public Auction offerSecondChance(Long auctionId, Long sellerId) {
         Auction auction = getAuctionById(auctionId);
+
+        verifySellerOwnership(auction, sellerId);
 
         if (auction.isSecondChanceOffered()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Second chance has already been offered for this auction");
@@ -246,6 +231,12 @@ public class AuctionService {
             log.info("Initialized payment for auction {} winner {} round {}", auctionId, winnerId, round);
         } catch (Exception e) {
             log.error("Failed to initialize payment order for auction {}: {}", auctionId, e.getMessage());
+        }
+    }
+
+    private void verifySellerOwnership(Auction auction, Long sellerId) {
+        if (!auction.getSellerId().equals(sellerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the auction seller can perform this action");
         }
     }
 

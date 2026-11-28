@@ -61,7 +61,6 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
 
         // 2. Check if route is public
         boolean isPublic = PUBLIC_ENDPOINTS.stream().anyMatch(path::startsWith)
-                || (request.getMethod().name().equalsIgnoreCase("GET") && path.contains("/checkout"))
                 || (request.getMethod().name().equalsIgnoreCase("GET") && path.startsWith("/api/auctions"))
                 || (request.getMethod().name().equalsIgnoreCase("GET") && path.startsWith("/api/bids/auction"));
 

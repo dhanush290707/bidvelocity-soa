@@ -8,6 +8,7 @@ import com.bidvelocity.payment.service.PaymentService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -26,13 +27,17 @@ public class PaymentController {
     }
 
     @GetMapping("/{id}/checkout")
-    public ResponseEntity<CheckoutResponse> getCheckoutDetails(@PathVariable Long id) {
-        return ResponseEntity.ok(paymentService.getCheckoutDetails(id));
+    public ResponseEntity<CheckoutResponse> getCheckoutDetails(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
+        return ResponseEntity.ok(paymentService.getCheckoutDetails(id, authenticatedUserId(userIdHeader)));
     }
 
     @GetMapping("/auction/{auctionId}/checkout")
-    public ResponseEntity<CheckoutResponse> getCheckoutByAuction(@PathVariable Long auctionId) {
-        return ResponseEntity.ok(paymentService.getCheckoutByAuctionId(auctionId));
+    public ResponseEntity<CheckoutResponse> getCheckoutByAuction(
+            @PathVariable Long auctionId,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
+        return ResponseEntity.ok(paymentService.getCheckoutByAuctionId(auctionId, authenticatedUserId(userIdHeader)));
     }
 
     @PostMapping("/webhook")
@@ -64,7 +69,18 @@ public class PaymentController {
     @GetMapping("/my-payments")
     public ResponseEntity<List<Payment>> getMyPayments(
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
-        Long winnerId = (userIdHeader != null && !userIdHeader.isBlank()) ? Long.parseLong(userIdHeader) : 1L;
+        Long winnerId = authenticatedUserId(userIdHeader);
         return ResponseEntity.ok(paymentRepository.findByWinnerIdOrderByCreatedAtDesc(winnerId));
+    }
+
+    private Long authenticatedUserId(String userIdHeader) {
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Authentication is required");
+        }
+        try {
+            return Long.parseLong(userIdHeader);
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Invalid authenticated user identity");
+        }
     }
 }

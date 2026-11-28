@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -26,10 +27,7 @@ public class BiddingController {
             @Valid @RequestBody PlaceBidRequest request,
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
 
-        Long userId = 2L; // default fallback if unauthenticated demo
-        if (userIdHeader != null && !userIdHeader.isBlank()) {
-            userId = Long.parseLong(userIdHeader);
-        }
+        Long userId = authenticatedUserId(userIdHeader);
 
         BidResponse response = biddingService.placeBid(request, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -43,7 +41,18 @@ public class BiddingController {
     @GetMapping("/my-bids")
     public ResponseEntity<List<BidResponse>> getMyBids(
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
-        Long userId = (userIdHeader != null && !userIdHeader.isBlank()) ? Long.parseLong(userIdHeader) : 1L;
+        Long userId = authenticatedUserId(userIdHeader);
         return ResponseEntity.ok(biddingService.getBidsForUser(userId));
+    }
+
+    private Long authenticatedUserId(String userIdHeader) {
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required");
+        }
+        try {
+            return Long.parseLong(userIdHeader);
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid authenticated user identity");
+        }
     }
 }

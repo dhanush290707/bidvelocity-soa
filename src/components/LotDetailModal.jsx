@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api, ApiError } from '../api/client';
 import { X, AlertCircle, CheckCircle2, History } from 'lucide-react';
+import { getLotImage } from '../utils/lotImage';
 
 export const LotDetailModal = ({
   auction,
@@ -124,7 +125,7 @@ export const LotDetailModal = ({
           <div className="lg:col-span-7 space-y-6">
             <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-hidden">
               <img
-                src={auction.imageUrl || 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1200&auto=format&fit=crop'}
+                src={getLotImage(auction)}
                 alt={auction.itemName}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
@@ -174,6 +175,9 @@ export const LotDetailModal = ({
                   <span>·</span>
                   <span>Reserve: ₹{auction.reservePrice.toLocaleString('en-IN')}</span>
                 </div>
+                <p className="mt-3 text-[11px] font-mono text-zinc-500">
+                  FairClose: bids in the final minute extend closing by 2 minutes · {auction.fairCloseExtensions || 0}/3 extensions used
+                </p>
               </div>
 
               {/* Banners */}
@@ -282,7 +286,9 @@ export const LotDetailModal = ({
                 </div>
               ) : (
                 <div className="p-4 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-500">
-                  Auction Status: {auction.status}
+                  {auction.status === 'PAYMENT_FAILED' && auction.currentHighestBid < auction.reservePrice
+                    ? `No sale: the highest bid (₹${auction.currentHighestBid.toLocaleString('en-IN')}) did not meet the reserve price (₹${auction.reservePrice.toLocaleString('en-IN')}). No payment was created.`
+                    : `Auction Status: ${auction.status}`}
                 </div>
               )}
 

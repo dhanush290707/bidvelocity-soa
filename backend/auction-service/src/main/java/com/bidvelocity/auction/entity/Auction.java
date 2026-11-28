@@ -59,6 +59,10 @@ public class Auction {
     @Column(name = "second_chance_offered", nullable = false)
     private boolean secondChanceOffered = false;
 
+    /** Number of automatic FairClose extensions applied near the deadline. */
+    @Column(name = "fair_close_extensions", nullable = false)
+    private int fairCloseExtensions = 0;
+
     /**
      * Optimistic locking version field to prevent concurrent overwrites
      * and ensure atomic highest bid increments.
@@ -87,6 +91,7 @@ public class Auction {
         this.sellerId = sellerId;
         this.status = (startTime != null && startTime.isAfter(LocalDateTime.now())) ? AuctionStatus.DRAFT : AuctionStatus.ACTIVE;
         this.secondChanceOffered = false;
+        this.fairCloseExtensions = 0;
         this.version = 0L;
     }
 
@@ -216,6 +221,14 @@ public class Auction {
 
     public void setSecondChanceOffered(boolean secondChanceOffered) {
         this.secondChanceOffered = secondChanceOffered;
+    }
+
+    public int getFairCloseExtensions() {
+        return fairCloseExtensions;
+    }
+
+    public void setFairCloseExtensions(int fairCloseExtensions) {
+        this.fairCloseExtensions = fairCloseExtensions;
     }
 
     public Long getVersion() {

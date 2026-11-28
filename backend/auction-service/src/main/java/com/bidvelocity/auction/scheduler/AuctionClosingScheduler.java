@@ -49,7 +49,7 @@ public class AuctionClosingScheduler {
         for (Auction auction : expired) {
             log.info("Closing expired auction id: {} - {}", auction.getAuctionId(), auction.getItemName());
             try {
-                auctionService.closeAuction(auction.getAuctionId());
+                auctionService.closeExpiredAuction(auction.getAuctionId());
             } catch (Exception e) {
                 log.error("Failed to auto-close auction {}: {}", auction.getAuctionId(), e.getMessage());
             }

@@ -187,6 +187,14 @@ public class MockGatewayWebController {
     public ResponseEntity<Map<String, Object>> simulateSubmit(@Valid @RequestBody MockPaymentSubmitRequest request) {
         Payment payment = paymentService.getPaymentByToken(request.getToken());
 
+        if (payment.getStatus() != com.bidvelocity.payment.entity.PaymentStatus.PENDING) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of(
+                    "paymentId", payment.getPaymentId(),
+                    "status", payment.getStatus().name(),
+                    "message", "This payment session has already been finalized"
+            ));
+        }
+
         String idempotencyKey = request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()
                 ? request.getIdempotencyKey()
                 : "IDEMP-" + UUID.randomUUID();

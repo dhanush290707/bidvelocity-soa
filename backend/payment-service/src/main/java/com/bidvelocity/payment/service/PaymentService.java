@@ -76,10 +76,12 @@ public class PaymentService {
     }
 
     @Transactional
-    public CheckoutResponse getCheckoutDetails(Long paymentId) {
+    public CheckoutResponse getCheckoutDetails(Long paymentId, Long requestingUserId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .or(() -> paymentRepository.findTopByAuctionIdOrderByCreatedAtDesc(paymentId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found with id: " + paymentId));
+
+        verifyWinner(payment, requestingUserId);
 
         // Check if token expired
         if (payment.getStatus() == PaymentStatus.PENDING && LocalDateTime.now().isAfter(payment.getTokenExpiresAt())) {
@@ -111,10 +113,16 @@ public class PaymentService {
     }
 
     @Transactional
-    public CheckoutResponse getCheckoutByAuctionId(Long auctionId) {
+    public CheckoutResponse getCheckoutByAuctionId(Long auctionId, Long requestingUserId) {
         Payment payment = paymentRepository.findTopByAuctionIdOrderByCreatedAtDesc(auctionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No payment order found for auction: " + auctionId));
-        return getCheckoutDetails(payment.getPaymentId());
+        return getCheckoutDetails(payment.getPaymentId(), requestingUserId);
+    }
+
+    private void verifyWinner(Payment payment, Long requestingUserId) {
+        if (!payment.getWinnerId().equals(requestingUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the auction winner can access this checkout");
+        }
     }
 
     public Payment getPaymentByToken(String token) {
@@ -155,13 +163,20 @@ public class PaymentService {
             return payment;
         }
 
+        // A completed, failed, or expired payment is terminal. A different
+        // callback must never alter it or trigger another auction clearance.
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Payment is already " + payment.getStatus() + " and cannot be processed again");
+        }
+
         // 5. Amount validation
         if (payload.getAmount().compareTo(payment.getAmount()) != 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount mismatch: expected " + payment.getAmount());
         }
 
         // 6. Token expiration check
-        if (payment.getStatus() == PaymentStatus.PENDING && LocalDateTime.now().isAfter(payment.getTokenExpiresAt())) {
+        if (LocalDateTime.now().isAfter(payment.getTokenExpiresAt())) {
             payment.setStatus(PaymentStatus.EXPIRED);
             paymentRepository.save(payment);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment checkout has expired");
