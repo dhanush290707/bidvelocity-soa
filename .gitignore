@@ -133,3 +133,13 @@ desktop.ini
 .docker/
 docker-compose.override.yml
 .aistudio/
+
+# ------------------------------------------------------------------------------
+# 10. Terraform State & Sensitive Variables
+# ------------------------------------------------------------------------------
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl

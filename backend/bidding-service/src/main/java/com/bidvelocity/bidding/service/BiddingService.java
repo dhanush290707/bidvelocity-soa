@@ -50,7 +50,10 @@ public class BiddingService {
             return BidResponse.fromEntity(existingBid.get(), true);
         }
 
-        // 2. Delegate atomic validation & highest-bid update to Auction Service
+        // 2. Verify buyer has locked a refundable participation escrow deposit in Wallet Service
+        verifyParticipationEscrow(request.getAuctionId(), userId);
+
+        // 3. Delegate atomic validation & highest-bid update to Auction Service
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -122,5 +125,28 @@ public class BiddingService {
                 "userId", runnerUp.getUserId(),
                 "bidAmount", runnerUp.getBidAmount()
         );
+    }
+
+    private void verifyParticipationEscrow(Long auctionId, Long userId) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("X-Internal-Secret", internalSecret);
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+            String url = "http://WALLET-SERVICE/internal/wallets/escrow/check?auctionId=" + auctionId + "&userId=" + userId;
+            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, entity, Map.class);
+            Object hasEscrow = response.getBody() != null ? response.getBody().get("hasActiveEscrow") : null;
+            if (!Boolean.TRUE.equals(hasEscrow)) {
+                throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                        "Escrow participation deposit required before bidding on Auction #" + auctionId);
+            }
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (HttpStatusCodeException ex) {
+            throw new ResponseStatusException(ex.getStatusCode(), ex.getResponseBodyAsString());
+        } catch (Exception ex) {
+            log.error("Failed to verify escrow with Wallet Service: {}", ex.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Wallet Service is unavailable to verify participation deposit");
+        }
     }
 }

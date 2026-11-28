@@ -116,6 +116,8 @@ sleep 2
 launch_service "bidding-service" "bidding-service" 8083
 sleep 2
 launch_service "payment-service" "payment-service" 8084
+sleep 2
+launch_service "wallet-service" "wallet-service" 8085
 
 # 4. Start Reactive API Gateway
 echo ""
@@ -136,6 +138,7 @@ echo " • Auth Service     : http://localhost:8081"
 echo " • Auction Service  : http://localhost:8082"
 echo " • Bidding Service  : http://localhost:8083"
 echo " • Payment Service  : http://localhost:8084"
+echo " • Wallet Service   : http://localhost:8085"
 echo ""
 echo "Monitoring & Management:"
 echo " • Real-time Logs   : tail -f backend/logs/*.log"

@@ -1,0 +1,255 @@
+# ==============================================================================
+# BIDVELOCITY - RENDER BLUEPRINT (Infrastructure as Code)
+# Deploys: 1 PostgreSQL DB + 7 Docker Microservices + 1 React Static Site
+# ==============================================================================
+
+envVarGroups:
+  - name: bidvelocity-shared-secrets
+    envVars:
+      - key: JWT_SECRET
+        value: BidVelocitySecretKey2026ForAcademicDistributedSystemsEvaluationMustBeVeryLong32CharsMin
+      - key: INTERNAL_SERVICE_SECRET
+        value: bidvelocity-internal-secure-secret-2026
+      - key: WEBHOOK_SECRET
+        value: bidvelocity-mock-payment-gateway-hmac-sha256-secret-key-2026
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx280m -Xms128m
+      - key: EUREKA_URL
+        value: https://bidvelocity-eureka.onrender.com/eureka/
+      - key: EUREKA_PREFER_IP
+        value: "false"
+      - key: EUREKA_NON_SECURE_PORT_ENABLED
+        value: "false"
+      - key: EUREKA_SECURE_PORT_ENABLED
+        value: "true"
+
+databases:
+  - name: bidvelocity-db
+    databaseName: bidvelocity
+    user: bidvelocity
+    plan: free
+
+services:
+  # 1. Eureka Service Registry
+  - type: web
+    name: bidvelocity-eureka
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: eureka-server
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx280m -Xms128m
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-eureka.onrender.com
+      - key: EUREKA_PREFER_IP
+        value: "false"
+
+  # 2. Auth Service
+  - type: web
+    name: bidvelocity-auth
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: auth-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: bidvelocity-shared-secrets
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-auth.onrender.com
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: bidvelocity-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: bidvelocity-db
+          property: port
+      - key: AUTH_DB_NAME
+        fromDatabase:
+          name: bidvelocity-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: bidvelocity-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: bidvelocity-db
+          property: password
+
+  # 3. Auction Service
+  - type: web
+    name: bidvelocity-auction
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: auction-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: bidvelocity-shared-secrets
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-auction.onrender.com
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: bidvelocity-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: bidvelocity-db
+          property: port
+      - key: AUCTION_DB_NAME
+        fromDatabase:
+          name: bidvelocity-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: bidvelocity-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: bidvelocity-db
+          property: password
+
+  # 4. Bidding Service
+  - type: web
+    name: bidvelocity-bidding
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: bidding-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: bidvelocity-shared-secrets
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-bidding.onrender.com
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: bidvelocity-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: bidvelocity-db
+          property: port
+      - key: BIDDING_DB_NAME
+        fromDatabase:
+          name: bidvelocity-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: bidvelocity-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: bidvelocity-db
+          property: password
+
+  # 5. Payment Service
+  - type: web
+    name: bidvelocity-payment
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: payment-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: bidvelocity-shared-secrets
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-payment.onrender.com
+      - key: CHECKOUT_BASE_URL
+        value: https://bidvelocity-gateway.onrender.com
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: bidvelocity-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: bidvelocity-db
+          property: port
+      - key: PAYMENT_DB_NAME
+        fromDatabase:
+          name: bidvelocity-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: bidvelocity-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: bidvelocity-db
+          property: password
+
+  # 6. Wallet & Escrow Service
+  - type: web
+    name: bidvelocity-wallet
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: wallet-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: bidvelocity-shared-secrets
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-wallet.onrender.com
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: bidvelocity-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: bidvelocity-db
+          property: port
+      - key: WALLET_DB_NAME
+        fromDatabase:
+          name: bidvelocity-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: bidvelocity-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: bidvelocity-db
+          property: password
+
+  # 7. API Gateway
+  - type: web
+    name: bidvelocity-gateway
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerBuildArgs:
+      SERVICE: api-gateway
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: bidvelocity-shared-secrets
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: bidvelocity-gateway.onrender.com
+
+  # 8. React + Vite Frontend (Static Site)
+  - type: web
+    name: bidvelocity-frontend
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://bidvelocity-gateway.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -12,6 +12,7 @@ CREATE DATABASE bidvelocity_auth;
 CREATE DATABASE bidvelocity_auction;
 CREATE DATABASE bidvelocity_bidding;
 CREATE DATABASE bidvelocity_payment;
+CREATE DATABASE bidvelocity_wallet;
 
 -- Or if you prefer a single database for all services:
 -- CREATE DATABASE bidvelocity;

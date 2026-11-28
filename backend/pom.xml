@@ -25,6 +25,7 @@
         <module>auction-service</module>
         <module>bidding-service</module>
         <module>payment-service</module>
+        <module>wallet-service</module>
     </modules>
 
     <properties>

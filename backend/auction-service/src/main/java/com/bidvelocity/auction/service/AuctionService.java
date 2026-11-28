@@ -146,9 +146,20 @@ public class AuctionService {
         auction.setStatus(AuctionStatus.PAYMENT_PENDING);
         Auction saved = auctionRepository.save(auction);
 
+        boolean reserveMet = saved.getWinnerId() != null
+                && saved.getCurrentHighestBid().compareTo(saved.getReservePrice()) >= 0;
+
+        // Notify Wallet Service to adjust winner's escrow deposit and trigger non-winner refunds
+        BigDecimal netPayableAmount = notifyWalletAuctionClosed(saved, reserveMet);
+
         // If reserve price met and there is a winner, initialize payment in payment-service
-        if (saved.getWinnerId() != null && saved.getCurrentHighestBid().compareTo(saved.getReservePrice()) >= 0) {
-            initializePaymentOrder(saved.getAuctionId(), saved.getWinnerId(), 1, saved.getCurrentHighestBid());
+        if (reserveMet) {
+            if (netPayableAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                saved.setStatus(AuctionStatus.CLEARED);
+                saved = auctionRepository.save(saved);
+            } else {
+                initializePaymentOrder(saved.getAuctionId(), saved.getWinnerId(), 1, netPayableAmount);
+            }
         } else {
             saved.setStatus(AuctionStatus.PAYMENT_FAILED);
             saved = auctionRepository.save(saved);
@@ -232,6 +243,31 @@ public class AuctionService {
         } catch (Exception e) {
             log.error("Failed to initialize payment order for auction {}: {}", auctionId, e.getMessage());
         }
+    }
+
+    private BigDecimal notifyWalletAuctionClosed(Auction auction, boolean reserveMet) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-Internal-Secret", internalSecret);
+
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("auctionId", auction.getAuctionId());
+            body.put("sellerId", auction.getSellerId());
+            body.put("winnerId", auction.getWinnerId());
+            body.put("winningAmount", auction.getCurrentHighestBid());
+            body.put("reserveMet", reserveMet);
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    "http://WALLET-SERVICE/internal/wallets/events/auction-closed", entity, Map.class);
+            if (response.getBody() != null && response.getBody().get("netPayableAmount") != null) {
+                return new BigDecimal(response.getBody().get("netPayableAmount").toString());
+            }
+        } catch (Exception e) {
+            log.warn("Could not notify Wallet Service on auction {} close: {}", auction.getAuctionId(), e.getMessage());
+        }
+        return auction.getCurrentHighestBid();
     }
 
     private void verifySellerOwnership(Auction auction, Long sellerId) {

@@ -112,6 +112,28 @@ services:
         condition: service_started
 
   # ====================================================================
+  # Microservice 5: Wallet & Escrow Service (Port 8085)
+  # ====================================================================
+  wallet-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: wallet-service
+    container_name: bidvelocity-wallet
+    ports:
+      - "8085:8085"
+    env_file:
+      - .env.local
+    environment:
+      - POSTGRES_HOST=host.docker.internal
+      - EUREKA_HOST=eureka-server
+      - INTERNAL_SERVICE_SECRET=bidvelocity-internal-secure-secret-2026
+    depends_on:
+      eureka-server:
+        condition: service_started
+
+  # ====================================================================
   # API Gateway: Spring Cloud Gateway (Port 8080)
   # ====================================================================
   api-gateway:

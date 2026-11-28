@@ -10,6 +10,7 @@ import { PaymentQrDrawer } from './components/PaymentQrDrawer';
 import { ConsignLotModal } from './components/ConsignLotModal';
 import { GatewayDiagnostics } from './components/GatewayDiagnostics';
 import { AuthModal } from './components/AuthModal';
+import { WalletModal } from './components/WalletModal';
 import { RefreshCw } from 'lucide-react';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
   const [activePaymentId, setActivePaymentId] = useState(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isConsignOpen, setIsConsignOpen] = useState(false);
+  const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isBidding, setIsBidding] = useState(false);
@@ -156,6 +158,7 @@ export default function App() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={handleLogout}
         onOpenConsign={() => setIsConsignOpen(true)}
+        onOpenWallet={() => setIsWalletOpen(true)}
         onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
         gatewayHealth={gatewayHealth}
       />
@@ -309,7 +312,15 @@ export default function App() {
             setActivePaymentId(pId);
             setSelectedLot(null);
           }}
+          onOpenWallet={() => {
+            setSelectedLot(null);
+            setIsWalletOpen(true);
+          }}
         />
+      )}
+
+      {isWalletOpen && user && (
+        <WalletModal onClose={() => setIsWalletOpen(false)} />
       )}
 
       {activePaymentId && (

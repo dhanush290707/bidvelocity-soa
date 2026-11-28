@@ -193,8 +193,9 @@ public class PaymentService {
             payment.setSyncStatus(SyncStatus.RETRY_PENDING);
             payment = paymentRepository.save(payment);
 
-            // Notify Auction Service to clear auction
+            // Notify Auction Service to clear auction and Wallet Service to hold settlement for delivery
             syncAuctionClearance(payment);
+            notifyWalletPaymentCleared(payment);
         } else {
             payment.setStatus(PaymentStatus.FAILED);
             payment = paymentRepository.save(payment);
@@ -247,5 +248,26 @@ public class PaymentService {
             payment.setSyncStatus(SyncStatus.RETRY_PENDING);
         }
         paymentRepository.save(payment);
+    }
+
+    private void notifyWalletPaymentCleared(Payment payment) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-Internal-Secret", internalSecret);
+
+            Map<String, Object> body = Map.of(
+                    "auctionId", payment.getAuctionId(),
+                    "paymentId", payment.getPaymentId(),
+                    "winnerId", payment.getWinnerId(),
+                    "paidAmount", payment.getAmount()
+            );
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
+            restTemplate.postForEntity("http://WALLET-SERVICE/internal/wallets/events/payment-cleared", entity, Map.class);
+            log.info("Notified Wallet Service that payment {} cleared for auction {}", payment.getPaymentId(), payment.getAuctionId());
+        } catch (Exception e) {
+            log.warn("Could not notify Wallet Service for cleared payment {}: {}", payment.getPaymentId(), e.getMessage());
+        }
     }
 }

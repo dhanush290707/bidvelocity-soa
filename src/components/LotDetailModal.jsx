@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api, ApiError } from '../api/client';
-import { X, AlertCircle, CheckCircle2, History } from 'lucide-react';
+import { X, AlertCircle, CheckCircle2, History, Lock, Wallet } from 'lucide-react';
 import { getLotImage } from '../utils/lotImage';
 
 export const LotDetailModal = ({
@@ -8,14 +8,43 @@ export const LotDetailModal = ({
   currentUser,
   onClose,
   onAuctionUpdated,
-  onOpenPaymentDrawer
+  onOpenPaymentDrawer,
+  onOpenWallet
 }) => {
   const [bids, setBids] = useState([]);
+  const [escrowInfo, setEscrowInfo] = useState(null);
+  const [settlementInfo, setSettlementInfo] = useState(null);
+  const [isLockingEscrow, setIsLockingEscrow] = useState(false);
+  const [isConfirmingDelivery, setIsConfirmingDelivery] = useState(false);
   const [customBidAmount, setCustomBidAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorBanner, setErrorBanner] = useState(null);
   const [conflictNewMinBid, setConflictNewMinBid] = useState(null);
   const [successBanner, setSuccessBanner] = useState(null);
+
+  const loadWalletState = useCallback(async () => {
+    if (!auction) return;
+    if (currentUser && auction.status === 'ACTIVE') {
+      try {
+        const info = await api.wallets.getEscrowForAuction(auction.auctionId);
+        setEscrowInfo(info);
+      } catch {
+        setEscrowInfo(null);
+      }
+    }
+    if (auction.status === 'CLEARED' || auction.status === 'PAYMENT_PENDING') {
+      try {
+        const s = await api.wallets.getSettlementByAuction(auction.auctionId);
+        setSettlementInfo(s);
+      } catch {
+        setSettlementInfo(null);
+      }
+    }
+  }, [auction, currentUser]);
+
+  useEffect(() => {
+    loadWalletState();
+  }, [loadWalletState]);
 
   // Poll bid history for this auction every 3 seconds while modal is open
   useEffect(() => {
@@ -45,6 +74,40 @@ export const LotDetailModal = ({
   if (!auction) return null;
 
   const minNextBid = auction.currentHighestBid + 1000;
+  const requiredDeposit = Math.max(1000, Math.round((Number(auction.startingPrice || 0) * 0.1) / 100) * 100);
+  const hasLockedEscrow = Boolean(escrowInfo?.locked);
+
+  const handleLockEscrow = async () => {
+    setIsLockingEscrow(true);
+    setErrorBanner(null);
+    setSuccessBanner(null);
+    try {
+      const key = `lock-${auction.auctionId}-${currentUser?.id || 'u'}-${Date.now()}`;
+      await api.wallets.lockEscrow(auction.auctionId, requiredDeposit, key);
+      setSuccessBanner(`Locked refundable participation deposit of ₹${requiredDeposit.toLocaleString('en-IN')}.`);
+      await loadWalletState();
+    } catch (err) {
+      setErrorBanner(err.message || 'Insufficient wallet balance. Open Wallet to deposit funds first.');
+    } finally {
+      setIsLockingEscrow(false);
+    }
+  };
+
+  const handleConfirmDelivery = async () => {
+    setIsConfirmingDelivery(true);
+    setErrorBanner(null);
+    setSuccessBanner(null);
+    try {
+      const updated = await api.wallets.confirmDelivery(auction.auctionId);
+      setSettlementInfo(updated);
+      setSuccessBanner('Delivery confirmed! Escrow & final payment released to seller.');
+      onAuctionUpdated();
+    } catch (err) {
+      setErrorBanner(err.message || 'Failed to confirm delivery');
+    } finally {
+      setIsConfirmingDelivery(false);
+    }
+  };
 
   const handlePlaceBid = async (amount) => {
     setIsSubmitting(true);
@@ -210,6 +273,45 @@ export const LotDetailModal = ({
               {/* Bidding Form or Settlement Callout */}
               {auction.status === 'ACTIVE' ? (
                 <div className="space-y-4">
+                  {/* Participation Escrow Box */}
+                  {currentUser && currentUser.id !== auction.sellerId && (
+                    <div className={`p-3 border text-xs font-mono ${
+                      hasLockedEscrow
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                        : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                    }`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 font-bold">
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {hasLockedEscrow
+                              ? `Escrow Locked: ₹${Number(escrowInfo.amount).toLocaleString('en-IN')}`
+                              : `Participation Deposit: ₹${requiredDeposit.toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
+                        {!hasLockedEscrow && onOpenWallet && (
+                          <button
+                            type="button"
+                            onClick={onOpenWallet}
+                            className="underline text-[11px] flex items-center gap-1 shrink-0"
+                          >
+                            <Wallet className="w-3 h-3" /> Top Up
+                          </button>
+                        )}
+                      </div>
+                      {!hasLockedEscrow && (
+                        <button
+                          type="button"
+                          disabled={isLockingEscrow}
+                          onClick={handleLockEscrow}
+                          className="mt-2 w-full py-2 bg-amber-600 text-white font-bold text-[11px] uppercase tracking-wider hover:bg-amber-500 transition disabled:opacity-50"
+                        >
+                          {isLockingEscrow ? 'Locking Escrow...' : `Lock Refundable Deposit (₹${requiredDeposit.toLocaleString('en-IN')})`}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <div>
                     <label className="text-[11px] uppercase tracking-wider font-mono text-zinc-500 block mb-2">
                       Place Offer (Min: ₹{minNextBid.toLocaleString('en-IN')})
@@ -285,10 +387,30 @@ export const LotDetailModal = ({
                   </button>
                 </div>
               ) : (
-                <div className="p-4 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-500">
-                  {auction.status === 'PAYMENT_FAILED' && auction.currentHighestBid < auction.reservePrice
-                    ? `No sale: the highest bid (₹${auction.currentHighestBid.toLocaleString('en-IN')}) did not meet the reserve price (₹${auction.reservePrice.toLocaleString('en-IN')}). No payment was created.`
-                    : `Auction Status: ${auction.status}`}
+                <div className="p-4 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-500 space-y-3">
+                  <div>
+                    {auction.status === 'PAYMENT_FAILED' && auction.currentHighestBid < auction.reservePrice
+                      ? `No sale: the highest bid (₹${auction.currentHighestBid.toLocaleString('en-IN')}) did not meet the reserve price (₹${auction.reservePrice.toLocaleString('en-IN')}). No payment was created.`
+                      : `Auction Status: ${auction.status}`}
+                  </div>
+                  {auction.status === 'CLEARED' && settlementInfo && (
+                    <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                      <div className="text-[11px] text-zinc-700 dark:text-zinc-300">
+                        Settlement: <span className="font-bold">{settlementInfo.status}</span> · Gross ₹{Number(settlementInfo.grossAmount).toLocaleString('en-IN')}
+                      </div>
+                      {settlementInfo.status === 'AWAITING_DELIVERY_CONFIRMATION'
+                        && (currentUser?.id === auction.winnerId || currentUser?.role === 'ROLE_ADMIN') && (
+                        <button
+                          type="button"
+                          disabled={isConfirmingDelivery}
+                          onClick={handleConfirmDelivery}
+                          className="w-full py-2 bg-emerald-600 text-white font-bold text-[11px] uppercase tracking-wider hover:bg-emerald-500 transition disabled:opacity-50"
+                        >
+                          {isConfirmingDelivery ? 'Confirming Delivery...' : 'Confirm Delivery & Release Seller Payout'}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

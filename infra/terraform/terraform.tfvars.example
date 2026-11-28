@@ -1,0 +1,7 @@
+render_api_key  = "rnd_replace_with_your_render_api_key"
+render_owner_id = "tea-replace_with_your_render_owner_id"
+repo_url        = "https://github.com/dhanush290707/bidvelocity-soa"
+branch          = "shill-prevention"
+region          = "oregon"
+plan            = "free"
+service_prefix  = "bidvelocity"

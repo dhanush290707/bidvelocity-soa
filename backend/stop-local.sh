@@ -27,8 +27,8 @@ else
     echo "No .pids file found. Searching for running Spring Boot Java processes by port..."
 fi
 
-# Fallback check by ports: 8761, 8080, 8081, 8082, 8083, 8084
-PORTS=(8761 8080 8081 8082 8083 8084)
+# Fallback check by ports: 8761, 8080, 8081, 8082, 8083, 8084, 8085
+PORTS=(8761 8080 8081 8082 8083 8084 8085)
 for port in "${PORTS[@]}"; do
     if command -v lsof &> /dev/null; then
         PORT_PID=$(lsof -ti tcp:"$port" 2>/dev/null || true)

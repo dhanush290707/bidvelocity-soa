@@ -136,6 +136,27 @@ export const api = {
     getMyPayments: () => request('/api/payments/my-payments')
   },
 
+  // Wallet & Escrow Service
+  wallets: {
+    getMyWallet: () => request('/api/wallets/me'),
+    deposit: (amount, idempotencyKey) =>
+      request('/api/wallets/deposit', {
+        method: 'POST',
+        body: JSON.stringify({ amount, idempotencyKey })
+      }),
+    lockEscrow: (auctionId, amount, idempotencyKey) =>
+      request('/api/wallets/escrow/lock', {
+        method: 'POST',
+        body: JSON.stringify({ auctionId, amount, idempotencyKey })
+      }),
+    getEscrowForAuction: (auctionId) => request(`/api/wallets/escrow/auction/${auctionId}`),
+    getSettlementByAuction: (auctionId) => request(`/api/wallets/settlements/auction/${auctionId}`),
+    confirmDelivery: (auctionId) =>
+      request(`/api/wallets/settlements/${auctionId}/confirm-delivery`, {
+        method: 'POST'
+      })
+  },
+
   // Gateway Diagnostics & Health Probing
   diagnostics: {
     checkGatewayHealth: async () => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, PlusCircle } from 'lucide-react';
+import { Activity, PlusCircle, Wallet } from 'lucide-react';
 
 export const TopBar = ({
   user,
@@ -8,6 +8,7 @@ export const TopBar = ({
   onOpenAuth,
   onLogout,
   onOpenConsign,
+  onOpenWallet,
   onOpenDiagnostics,
   gatewayHealth
 }) => {
@@ -86,6 +87,13 @@ export const TopBar = ({
 
           {user ? (
             <div className="flex items-center gap-3">
+              <button
+                onClick={onOpenWallet}
+                className="flex items-center gap-1.5 text-xs font-mono font-semibold px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded transition text-zinc-800 dark:text-zinc-200"
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Wallet</span>
+              </button>
               <div className="text-right hidden sm:block">
                 <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-none">
                   {user.username}
