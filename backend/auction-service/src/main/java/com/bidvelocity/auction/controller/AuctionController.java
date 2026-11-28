@@ -32,7 +32,6 @@ public class AuctionController {
 
         requireSeller(userRoleHeader);
         Long sellerId = authenticatedUserId(userIdHeader);
-
         Auction auction = auctionService.createAuction(request, sellerId);
         return ResponseEntity.status(HttpStatus.CREATED).body(AuctionResponse.fromEntity(auction));
     }
