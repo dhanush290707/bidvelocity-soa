@@ -34,7 +34,7 @@ public class AuctionController {
         if (userIdHeader != null && !userIdHeader.isBlank()) {
             sellerId = Long.parseLong(userIdHeader);
         }
-
+        // Auction service creation
         Auction auction = auctionService.createAuction(request, sellerId);
         return ResponseEntity.status(HttpStatus.CREATED).body(AuctionResponse.fromEntity(auction));
     }
