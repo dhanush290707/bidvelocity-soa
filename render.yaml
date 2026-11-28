@@ -36,9 +36,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: eureka-server
+    dockerfilePath: ./eureka-server/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - key: JAVA_TOOL_OPTIONS
@@ -54,9 +53,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: auth-service
+    dockerfilePath: ./auth-service/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: bidvelocity-shared-secrets
@@ -89,9 +87,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: auction-service
+    dockerfilePath: ./auction-service/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: bidvelocity-shared-secrets
@@ -124,9 +121,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: bidding-service
+    dockerfilePath: ./bidding-service/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: bidvelocity-shared-secrets
@@ -159,9 +155,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: payment-service
+    dockerfilePath: ./payment-service/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: bidvelocity-shared-secrets
@@ -196,9 +191,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: wallet-service
+    dockerfilePath: ./wallet-service/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: bidvelocity-shared-secrets
@@ -231,9 +225,8 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerBuildArgs:
-      SERVICE: api-gateway
+    dockerfilePath: ./api-gateway/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
     envVars:
       - fromGroup: bidvelocity-shared-secrets
