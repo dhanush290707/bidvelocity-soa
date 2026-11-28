@@ -35,6 +35,16 @@ public class Bid {
     @Column(nullable = false, length = 50)
     private BidStatus status = BidStatus.ACCEPTED;
 
+    @Column(name = "risk_score", nullable = false)
+    private int riskScore = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "risk_level", nullable = false, length = 20)
+    private BidRiskLevel riskLevel = BidRiskLevel.LOW;
+
+    @Column(name = "risk_reasons", nullable = false, length = 500)
+    private String riskReasons = "No rapid-repeat pattern detected";
+
     public Bid() {
     }
 
@@ -101,5 +111,29 @@ public class Bid {
 
     public void setStatus(BidStatus status) {
         this.status = status;
+    }
+
+    public int getRiskScore() {
+        return riskScore;
+    }
+
+    public void setRiskScore(int riskScore) {
+        this.riskScore = riskScore;
+    }
+
+    public BidRiskLevel getRiskLevel() {
+        return riskLevel;
+    }
+
+    public void setRiskLevel(BidRiskLevel riskLevel) {
+        this.riskLevel = riskLevel;
+    }
+
+    public String getRiskReasons() {
+        return riskReasons;
+    }
+
+    public void setRiskReasons(String riskReasons) {
+        this.riskReasons = riskReasons;
     }
 }

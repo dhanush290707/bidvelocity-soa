@@ -67,7 +67,10 @@ CREATE TABLE IF NOT EXISTS bids (
     user_id BIGINT NOT NULL,
     bid_amount NUMERIC(15,2) NOT NULL,
     bid_time TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    status VARCHAR(50) NOT NULL DEFAULT 'ACCEPTED'
+    status VARCHAR(50) NOT NULL DEFAULT 'ACCEPTED',
+    risk_score INT NOT NULL DEFAULT 0,
+    risk_level VARCHAR(20) NOT NULL DEFAULT 'LOW',
+    risk_reasons VARCHAR(500) NOT NULL DEFAULT 'No rapid-repeat pattern detected'
 );
 
 \c bidvelocity_payment;

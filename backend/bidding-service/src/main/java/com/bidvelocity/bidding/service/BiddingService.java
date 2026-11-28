@@ -16,6 +16,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+import java.time.LocalDateTime;
 
 @Service
 public class BiddingService {
@@ -69,6 +70,12 @@ public class BiddingService {
             if (response.getStatusCode().is2xxSuccessful()) {
                 // 3. Persist accepted bid in bidding-service DB
                 Bid bid = new Bid(bidRequestId, request.getAuctionId(), userId, request.getBidAmount(), BidStatus.ACCEPTED);
+                BidRiskAssessment risk = BidRiskEvaluator.evaluate(
+                        bidRepository.findByAuctionIdAndUserIdAndBidTimeAfterOrderByBidTimeDesc(
+                                request.getAuctionId(), userId, LocalDateTime.now().minusMinutes(2)).size());
+                bid.setRiskScore(risk.score());
+                bid.setRiskLevel(risk.level());
+                bid.setRiskReasons(risk.reasons());
                 Bid saved = bidRepository.save(bid);
 
                 // Mark previous bids on this auction as OUTBID

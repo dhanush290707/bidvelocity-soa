@@ -51,6 +51,20 @@ FairClose makes the marketplace fairer during the most competitive period:
 
 This feature is implemented inside the normal transactional bid flow, so it works for every authenticated user and remains safe under concurrent bid attempts.
 
+## Bid-integrity protection: shill-bidding risk scoring
+
+Each accepted bid receives an explainable integrity score. The Bidding Service
+reviews the bidder's accepted bids for the same lot during the prior two
+minutes and stores a `LOW`, `MEDIUM`, or `HIGH` risk level with a reason.
+
+- A first bid is low risk.
+- Three rapid bids by the same bidder are medium risk.
+- Four or more rapid bids by the same bidder are high risk.
+
+The marketplace does not automatically ban a bidder; it records the flag for
+review and marks medium/high-risk bids in the live audit trail. This keeps the
+auction usable while providing an auditable anti-shill safeguard.
+
 ## Automated verification
 
 Run from `backend/`:
@@ -66,6 +80,7 @@ Current tests cover:
 - accepted bid state changes;
 - FairClose extension inside the final minute;
 - no FairClose extension outside that window.
+- low-risk first bids and high-risk rapid repeat-bid detection.
 
 Run the frontend production build from the repository root:
 

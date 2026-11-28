@@ -2,6 +2,7 @@ package com.bidvelocity.bidding.dto;
 
 import com.bidvelocity.bidding.entity.Bid;
 import com.bidvelocity.bidding.entity.BidStatus;
+import com.bidvelocity.bidding.entity.BidRiskLevel;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -15,6 +16,9 @@ public class BidResponse {
     private BigDecimal bidAmount;
     private LocalDateTime bidTime;
     private BidStatus status;
+    private int riskScore;
+    private BidRiskLevel riskLevel;
+    private String riskReasons;
     private boolean idempotentReplay;
 
     public BidResponse() {
@@ -29,6 +33,9 @@ public class BidResponse {
         response.setBidAmount(bid.getBidAmount());
         response.setBidTime(bid.getBidTime());
         response.setStatus(bid.getStatus());
+        response.setRiskScore(bid.getRiskScore());
+        response.setRiskLevel(bid.getRiskLevel());
+        response.setRiskReasons(bid.getRiskReasons());
         response.setIdempotentReplay(idempotentReplay);
         return response;
     }
@@ -87,6 +94,30 @@ public class BidResponse {
 
     public void setStatus(BidStatus status) {
         this.status = status;
+    }
+
+    public int getRiskScore() {
+        return riskScore;
+    }
+
+    public void setRiskScore(int riskScore) {
+        this.riskScore = riskScore;
+    }
+
+    public BidRiskLevel getRiskLevel() {
+        return riskLevel;
+    }
+
+    public void setRiskLevel(BidRiskLevel riskLevel) {
+        this.riskLevel = riskLevel;
+    }
+
+    public String getRiskReasons() {
+        return riskReasons;
+    }
+
+    public void setRiskReasons(String riskReasons) {
+        this.riskReasons = riskReasons;
     }
 
     public boolean isIdempotentReplay() {

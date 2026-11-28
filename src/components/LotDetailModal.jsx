@@ -309,8 +309,13 @@ export const LotDetailModal = ({
                         className="flex items-center justify-between p-2 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60"
                       >
                         <div className="flex items-center gap-2">
-                          <span className={`w-1.5 h-1.5 rounded-full ${b.status === 'ACCEPTED' ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${b.riskLevel === 'HIGH' ? 'bg-rose-500' : b.riskLevel === 'MEDIUM' ? 'bg-amber-500' : b.status === 'ACCEPTED' ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
                           <span className="text-zinc-700 dark:text-zinc-300">Bidder #{b.userId}</span>
+                          {b.riskLevel && b.riskLevel !== 'LOW' && (
+                            <span title={b.riskReasons} className={`text-[9px] font-bold uppercase ${b.riskLevel === 'HIGH' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                              {b.riskLevel} risk
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="font-bold text-zinc-900 dark:text-white">₹{b.bidAmount.toLocaleString('en-IN')}</span>

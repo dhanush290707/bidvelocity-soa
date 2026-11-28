@@ -9,12 +9,14 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Repository
 public interface BidRepository extends JpaRepository<Bid, Long> {
     Optional<Bid> findByBidRequestId(String bidRequestId);
     List<Bid> findByAuctionIdOrderByBidAmountDesc(Long auctionId);
     List<Bid> findByUserIdOrderByBidTimeDesc(Long userId);
+    List<Bid> findByAuctionIdAndUserIdAndBidTimeAfterOrderByBidTimeDesc(Long auctionId, Long userId, LocalDateTime after);
 
     @Modifying
     @Query("UPDATE Bid b SET b.status = 'OUTBID' WHERE b.auctionId = :auctionId AND b.status = 'ACCEPTED' AND b.bidId <> :newBidId")
