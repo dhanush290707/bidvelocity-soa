@@ -1,0 +1,248 @@
+BIDVELOCITY - 6 IMPORTANT POSTMAN TEST CASES
+=============================================
+
+Start the backend first:
+
+  ./backend/run-local.sh
+
+These requests use the seeded local data from a fresh database:
+
+  Buyer:  buyer1 / password123
+  Seller: seller1 / sellerpass123
+  Auction ID: 1
+  Buyer ID:  1
+  Seller ID: 2
+
+The seeded Auction 1 starts with:
+
+  Current highest bid: 275000.00
+  Reserve price:       320000.00
+  Status:              ACTIVE
+
+The direct service URLs below avoid runtime token and ID placeholders. They
+are intended for local testing only. Use the API Gateway URL
+http://localhost:8080 for the login and public catalogue test.
+
+
+TEST 1 - JWT LOGIN
+==================
+
+Method: POST
+URL:
+  http://localhost:8080/api/auth/login
+
+Headers:
+  Content-Type: application/json
+
+Body:
+{
+  "username": "buyer1",
+  "password": "password123"
+}
+
+Expected:
+  HTTP 200
+  Response contains a JWT token, userId 1, username buyer1, and role
+  ROLE_BUYER.
+
+
+TEST 2 - VIEW ACTIVE AUCTIONS THROUGH API GATEWAY
+================================================
+
+Method: GET
+URL:
+  http://localhost:8080/api/auctions?status=ACTIVE
+
+Headers:
+  No headers required
+
+Body:
+  No body
+
+Expected:
+  HTTP 200
+  Response contains auction ID 1 with status ACTIVE.
+  This verifies API Gateway routing and Eureka service discovery.
+
+
+TEST 3 - PLACE A VALID BID
+==========================
+
+Method: POST
+URL:
+  http://localhost:8083/api/bids
+
+Headers:
+  Content-Type: application/json
+  X-User-Id: 1
+
+Body:
+{
+  "auctionId": 1,
+  "bidAmount": 325000.00,
+  "bidRequestId": "postman-valid-bid-001"
+}
+
+Expected:
+  HTTP 201
+  Response contains auctionId 1, userId 1, bidAmount 325000.00, and status
+  ACCEPTED.
+
+This verifies bid placement and inter-service communication from Bidding
+Service to Auction Service. The bid is above both the current bid and the
+reserve price.
+
+
+TEST 4 - REJECT AN INVALID SUB-THRESHOLD BID
+============================================
+
+Method: POST
+URL:
+  http://localhost:8083/api/bids
+
+Headers:
+  Content-Type: application/json
+  X-User-Id: 1
+
+Body:
+{
+  "auctionId": 1,
+  "bidAmount": 300000.00,
+  "bidRequestId": "postman-invalid-bid-001"
+}
+
+Expected:
+  HTTP 409
+  Response explains that the bid must be strictly greater than the current
+  highest bid.
+
+This verifies protection against invalid or sub-threshold bids.
+
+
+TEST 5 - CLOSE AUCTION AND CREATE WINNER PAYMENT
+================================================
+
+Run this after Test 3 succeeds.
+
+Method: PUT
+URL:
+  http://localhost:8082/api/auctions/1/close
+
+Headers:
+  X-User-Id: 2
+  X-User-Role: ROLE_SELLER
+
+Body:
+  No body
+
+Expected:
+  HTTP 200
+  Auction status changes to PAYMENT_PENDING.
+  A payment record is created for winner ID 1 with amount 325000.00.
+
+Now verify the payment checkout:
+
+Method: GET
+URL:
+  http://localhost:8084/api/payments/auction/1/checkout
+
+Headers:
+  No headers required
+
+Body:
+  No body
+
+Expected:
+  HTTP 200
+  Response contains auctionId 1, winnerId 1, amount 325000.00, a checkout
+  token, checkout URL, QR SVG, and UPI payment URI.
+
+
+TEST 6 - VERIFY CONCURRENT BID IDEMPOTENCY
+==========================================
+
+Run this test before Test 5, while Auction 1 is still ACTIVE.
+
+Send this same request twice:
+
+Method: POST
+URL:
+  http://localhost:8083/api/bids
+
+Headers:
+  Content-Type: application/json
+  X-User-Id: 1
+
+Body:
+{
+  "auctionId": 1,
+  "bidAmount": 330000.00,
+  "bidRequestId": "postman-duplicate-bid-001"
+}
+
+Expected:
+  First request is accepted.
+  Second request returns the existing bid and does not create a duplicate
+  database record.
+
+For a real concurrent test, open two Postman tabs and send these two requests
+at the same time before closing the auction:
+
+Request A:
+
+Method: POST
+URL:
+  http://localhost:8083/api/bids
+
+Headers:
+  Content-Type: application/json
+  X-User-Id: 1
+
+Body:
+{
+  "auctionId": 1,
+  "bidAmount": 335000.00,
+  "bidRequestId": "postman-concurrent-bid-A"
+}
+
+Request B:
+
+Method: POST
+URL:
+  http://localhost:8083/api/bids
+
+Headers:
+  Content-Type: application/json
+  X-User-Id: 1
+
+Body:
+{
+  "auctionId": 1,
+  "bidAmount": 340000.00,
+  "bidRequestId": "postman-concurrent-bid-B"
+}
+
+Expected:
+  Accepted bids update the auction atomically. The final highest valid bid is
+  the highest accepted amount. A locking collision returns HTTP 409 instead of
+  corrupting the auction.
+
+
+IMPORTANT RESET NOTE
+====================
+
+Tests 3, 5, and 6 change Auction 1. To repeat all six tests, reset the local
+auction and bidding databases or use a newly seeded database. The seed data is
+created only when the tables are empty.
+
+If the database has already been modified, first run:
+
+  ./backend/stop-local.sh
+
+Then recreate the PostgreSQL databases using:
+
+  psql -U postgres -f backend/init-databases.sql
+
+Start the backend again with:
+
+  ./backend/run-local.sh

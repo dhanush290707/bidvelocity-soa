@@ -13,8 +13,8 @@ export const SellerDashboard = ({
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
 
-  // Compute Seller KPIs
-  const myAuctions = auctions;
+  // Compute Seller KPIs scoped to the authenticated seller's own consigned lots
+  const myAuctions = auctions.filter((a) => a.sellerId === user.id);
   const activeCount = myAuctions.filter((a) => a.status === 'ACTIVE').length;
   const pendingCount = myAuctions.filter((a) => a.status === 'PAYMENT_PENDING').length;
   const clearedCount = myAuctions.filter((a) => a.status === 'CLEARED').length;

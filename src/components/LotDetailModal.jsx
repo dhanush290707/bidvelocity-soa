@@ -257,7 +257,7 @@ export const LotDetailModal = ({
                     </div>
                   </div>
 
-                  {currentUser?.role === 'ROLE_SELLER' && (
+                  {currentUser?.role === 'ROLE_SELLER' && currentUser?.id === auction.sellerId && (
                     <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
                       <button
                         onClick={handleCloseAuction}
