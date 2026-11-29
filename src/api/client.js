@@ -177,6 +177,14 @@ export const api = {
       } catch {
         return false;
       }
+    },
+    wakeCloudServices: () => {
+      if (!API_BASE_URL.includes('.onrender.com')) return;
+      const prefix = API_BASE_URL.replace(/-gateway\.onrender\.com.*$/, '');
+      const services = ['eureka', 'auth', 'auction', 'bidding', 'payment', 'wallet', 'gateway'];
+      services.forEach((name) => {
+        fetch(`${prefix}-${name}.onrender.com/actuator/health`, { mode: 'no-cors' }).catch(() => {});
+      });
     }
   }
 };

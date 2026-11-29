@@ -56,6 +56,20 @@ export default function App() {
     return () => window.removeEventListener('auth_expired', handleAuthExpired);
   }, []);
 
+  // Wake up Render free-tier instances automatically on load and if any service sleeps
+  const lastWakeRef = React.useRef(0);
+  const triggerCloudWake = useCallback(() => {
+    const now = Date.now();
+    if (now - lastWakeRef.current > 30000) {
+      lastWakeRef.current = now;
+      api.diagnostics.wakeCloudServices();
+    }
+  }, []);
+
+  useEffect(() => {
+    triggerCloudWake();
+  }, [triggerCloudWake]);
+
   // Prober for Spring Cloud Gateway and individual microservices
   const checkHealth = useCallback(async () => {
     const isGw = await api.diagnostics.checkGatewayHealth();
@@ -65,6 +79,10 @@ export default function App() {
       api.diagnostics.checkService('/api/bids/my-bids'),
       api.diagnostics.checkService('/api/payments/my-payments')
     ]);
+
+    if (!isGw || !authOk || !auctionOk) {
+      triggerCloudWake();
+    }
 
     setGatewayHealth({
       isGatewayOnline: isGw || auctionOk,
